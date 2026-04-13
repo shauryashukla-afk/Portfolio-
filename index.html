@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Smart Agri Dashboard</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Segoe UI';
+      background: linear-gradient(135deg, #020617, #0f172a);
+      color: white;
+      text-align: center;
+    }
+
+    h1 {
+      padding: 20px;
+      color: #22c55e;
+    }
+
+    .container {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .card {
+      background: rgba(30,41,59,0.7);
+      backdrop-filter: blur(10px);
+      margin: 15px;
+      padding: 20px;
+      border-radius: 15px;
+      width: 220px;
+      box-shadow: 0 0 20px rgba(0,0,0,0.6);
+    }
+
+    .value {
+      font-size: 30px;
+      color: #38bdf8;
+    }
+
+    canvas {
+      width: 90% !important;
+      max-width: 700px;
+      margin-top: 20px;
+    }
+
+    .alert {
+      margin-top: 20px;
+      font-size: 18px;
+      color: #ef4444;
+    }
+  </style>
+</head>
+
+<body>
+
+<h1>🌱 Smart Farming Dashboard</h1>
+
+<div class="container">
+  <div class="card">🌡 Temp<div id="temp" class="value">--</div></div>
+  <div class="card">💧 Hum<div id="hum" class="value">--</div></div>
+  <div class="card">🌱 Soil<div id="soil" class="value">--</div></div>
+  <div class="card">🧪 pH<div id="ph" class="value">--</div></div>
+  <div class="card">🚰 Water<div id="water" class="value">--</div></div>
+</div>
+
+<div class="alert" id="alertBox"></div>
+
+<canvas id="chart"></canvas>
+
+<script>
+let chartData = {
+  labels: [],
+  datasets: [{
+    label: "Soil Moisture",
+    data: []
+  }]
+};
+
+let chart = new Chart(document.getElementById("chart"), {
+  type: "line",
+  data: chartData
+});
+
+function getData() {
+  fetch("http://192.168.1.50") // CHANGE IP
+    .then(res => res.json())
+    .then(data => {
+
+      document.getElementById("temp").innerText = data.temp + "°C";
+      document.getElementById("hum").innerText = data.hum + "%";
+      document.getElementById("soil").innerText = data.soil + "%";
+      document.getElementById("ph").innerText = data.ph;
+      document.getElementById("water").innerText = data.water.toFixed(1) + "%";
+
+      // ALERTS
+      let alert = "";
+      if (data.soil < 30) alert += "⚠️ Soil Dry! ";
+      if (data.ph < 5 || data.ph > 8) alert += "⚠️ Bad Water pH! ";
+      if (data.water < 20) alert += "⚠️ Low Water Level! ";
+
+      document.getElementById("alertBox").innerText = alert;
+
+      // GRAPH
+      let time = new Date().toLocaleTimeString();
+
+      chartData.labels.push(time);
+      chartData.datasets[0].data.push(data.soil);
+
+      if (chartData.labels.length > 10) {
+        chartData.labels.shift();
+        chartData.datasets[0].data.shift();
+      }
+
+      chart.update();
+
+    });
+}
+
+setInterval(getData, 2000);
+</script>
+
+</body>
+</html>
